@@ -13,4 +13,4 @@ python3 sources/build_rondel.py --ufo sources/ufo
 (cd sources && for cfg in config.yaml config-ring.yaml config-coin.yaml; do gftools builder "$cfg"; done)
 python3 sources/tools/add_stat.py fonts/ttf fonts/webfonts
 python3 sources/build_specimen.py --fonts fonts/webfonts --ttf fonts/ttf --out documentation/specimen/index.html
-rvfont check-shaping sources/tools/monogram_cases.json fonts/ttf/Rondel-Regular.ttf fonts/ttf/RondelRing-Regular.ttf
+font-tools check-shaping sources/tools/monogram_cases.json fonts/ttf/Rondel-Regular.ttf fonts/ttf/RondelRing-Regular.ttf

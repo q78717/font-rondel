@@ -4,8 +4,8 @@ import os
 import sys
 
 from PIL import Image, ImageDraw
-from rvfont.palette import LINE, NAVY, OFF, RED
-from rvfont.preview import Flat, mask
+from font_tools.palette import LINE, NAVY, OFF, RED
+from font_tools.preview import Flat, mask
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import build_rondel as B  # noqa: E402

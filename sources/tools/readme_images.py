@@ -2,10 +2,10 @@
 """Render the README images in documentation/images/ from the built fonts (`make images`)."""
 import os
 
-from rvfont.grid import grid, printing_chars
-from rvfont.palette import DENIM, RED
-from rvfont.raster import line as _line
-from rvfont.raster import save_rows
+from font_tools.grid import grid, printing_chars
+from font_tools.palette import DENIM, RED
+from font_tools.raster import line as _line
+from font_tools.raster import save_rows
 
 R = "fonts/ttf/Rondel-Regular.ttf"
 RING = "fonts/ttf/RondelRing-Regular.ttf"
