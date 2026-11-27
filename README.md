@@ -54,10 +54,11 @@ Rondel is a display face: it reads best at 32 px and up, and monograms at 48 px 
 
 ## Building from source
 
-Every glyph is a short Python function in `sources/build_rondel.py` that draws arcs and lines. The script strokes and merges them and writes the UFO sources in `sources/ufo/`; [gftools builder](https://github.com/googlefonts/gftools) then compiles and hints the fonts. The repository follows the [Google Fonts project template](https://github.com/googlefonts/googlefonts-project-template). Requires Python 3.13.
+Every glyph is a short Python function in `sources/build_rondel.py` that draws arcs and lines. The script strokes and merges them and writes the UFO sources in `sources/ufo/`; [gftools builder](https://github.com/googlefonts/gftools) then compiles and hints the fonts. The repository follows the [Google Fonts project template](https://github.com/googlefonts/googlefonts-project-template). The shared `make` targets and CI workflows come from [font-tools](https://github.com/q78717/font-tools). Requires Python 3.13.
 
 ```sh
-make build    # sets up venv/ from requirements.txt, then runs sources/build.sh
+make build    # sets up the venv (../.venv-fonts if present, else venv/), then runs sources/build.sh
+make qa       # checks the fonts with FontBakery (googlefonts + universal profiles)
 make test     # checks the fonts with fontspector (cargo binstall fontspector)
 make proof    # HTML proofs in out/proof (cargo binstall diffenator3)
 make images   # redraws the PNG images in documentation/images
@@ -65,7 +66,7 @@ make images   # redraws the PNG images in documentation/images
 
 `sources/build.sh` is the single build command: it writes `sources/ufo/`, compiles every `sources/config*.yaml` into `fonts/ttf/` and `fonts/webfonts/`, rebuilds `documentation/specimen/index.html`, and checks that monograms still work.
 
-Dependencies are listed in `requirements.in`; `make update` regenerates the pinned `requirements.txt`. To check with FontBakery instead of fontspector, use a separate environment: `pip install -r requirements-qa.txt`.
+Dependencies are listed in `requirements.in`; `make update` regenerates the pinned `requirements.txt`. FontBakery (`make qa`) uses a separate environment built from `requirements-qa.txt`.
 
 ## Licence
 

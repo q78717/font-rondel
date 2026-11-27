@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Proof sheet straight from the glyph definitions (no font build): glyph, circle, baseline."""
+"""Proof sheet straight from the glyph definitions (no font build): glyph, circle, baseline.
+Usage: proof_kit.py out.png glyphname [glyphname ...]"""
 import os
 import sys
-from PIL import Image, ImageChops, ImageDraw
+
+from PIL import Image, ImageDraw
+from rvfont.palette import BASELINE, LINE, NAVY, OFF, RED
+from rvfont.preview import Flat, mask
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import build_rondel as B  # noqa: E402
-from quick import Flat  # noqa: E402
-
-NAVY, OFF, RED, GUIDE = (20, 30, 56), (246, 242, 233), (196, 48, 43), (205, 214, 228)
 
 
 def sheet(names, out, px=120, cols=12):
@@ -21,23 +22,16 @@ def sheet(names, out, px=120, cols=12):
         gx, gy = (i % cols) * px, (i // cols) * ch
         cx, cy = gx + px / 2, gy + ch * 0.53
         r = B.D * sc
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=GUIDE)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=LINE)
         base = cy + B.XB * sc
-        d.line([(gx + 4, base), (gx + px - 4, base)], fill=(232, 200, 196))
+        d.line([(gx + 4, base), (gx + px - 4, base)], fill=BASELINE)
         g = B.G()
         B.GLYPHS[n][1](g)
         if g.empty():
             continue
         pen = Flat()
         g.outline().draw(pen)
-        mask = Image.new("1", img.size, 0)
-        for c in pen.contours:
-            pts = [(cx + x * sc, cy - y * sc) for x, y in c]
-            if len(pts) > 2:
-                t = Image.new("1", img.size, 0)
-                ImageDraw.Draw(t).polygon(pts, fill=1)
-                mask = ImageChops.logical_xor(mask, t)
-        img.paste(NAVY, (0, 0), mask.convert("L"))
+        img.paste(NAVY, (0, 0), mask(pen.contours, img.size, cx, cy, sc).convert("L"))
         u = B.GLYPHS[n][0]
         d.text((gx + 3, gy + 2), chr(u) if u else n[:10], fill=RED)
     img.save(out)

@@ -1,0 +1,39 @@
+{
+  "<RV>": [
+    "monogram.ring",
+    "R.mono2l",
+    "V.mono2r",
+    "monogram.end"
+  ],
+  "<jfk>": [
+    "monogram.ring",
+    "J.mono3l",
+    "F.mono3c",
+    "K.mono3r",
+    "monogram.end"
+  ],
+  "<Q>": [
+    "monogram.ring",
+    "Q.mono1",
+    "monogram.end"
+  ],
+  "<ABCD>": [
+    "less",
+    "A",
+    "B",
+    "C",
+    "D",
+    "greater"
+  ],
+  "a < b > c": [
+    "a",
+    "space",
+    "less",
+    "space",
+    "b",
+    "space",
+    "greater",
+    "space",
+    "c"
+  ]
+}

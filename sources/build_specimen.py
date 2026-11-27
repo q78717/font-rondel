@@ -4,8 +4,6 @@
 Usage: python3 sources/build_specimen.py [--fonts fonts/webfonts] [--ttf fonts/ttf] [--out documentation/specimen/index.html]
 """
 import argparse
-import base64
-import json
 import math
 import os
 import sys
@@ -13,6 +11,7 @@ import sys
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
+from rvfont import specimen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -78,10 +77,7 @@ def main():
     ap.add_argument("--out", default="documentation/specimen/index.html")
     a = ap.parse_args()
 
-    import plistlib
-    kplist = os.path.join(HERE, "ufo", "Rondel-Regular.ufo", "kerning.plist")
-    with open(kplist, "rb") as fh:
-        pairs = sum(len(v) for v in plistlib.load(fh).values())
+    pairs = specimen.kern_pairs(os.path.join(HERE, "ufo", "Rondel-Regular.ufo"))
     meta = {"S": B.S, "W": round(B.W * B.S), "R": round(B.R * B.S), "D": round(B.D * B.S),
             "XR": round(B.XR * B.S), "XB": round(B.XB * B.S),
             "glyphs": sum(1 for _, (u, _f) in B.GLYPHS.items() if u is not None),
@@ -89,20 +85,19 @@ def main():
             "mono": {k: [round(v[0], 4), round(v[1][0], 4), round(v[1][1], 4)] for k, v in B.MONO_SLOTS.items()}}
     data = {"meta": meta, "glyphs": glyph_data()}
 
-    t = open(a.template, encoding="utf-8").read()
-    for key, fn in (("__FONT_REGULAR__", "Rondel-Regular.woff2"),
-                    ("__FONT_RING__", "RondelRing-Regular.woff2"),
-                    ("__FONT_COIN__", "RondelCoin-Regular.woff2")):
-        t = t.replace(key, base64.b64encode(open(os.path.join(a.fonts, fn), "rb").read()).decode())
-    t = (t.replace("__GLYPH_DATA__", json.dumps(data, separators=(",", ":")))
-          .replace("__VERSION__", B.VERSION)
-          .replace("__REPO__", B.REPO_URL)
-          .replace("__KERN__", f"{pairs:,}")
-          .replace("__CHARS__", str(meta["glyphs"])))
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    open(a.out, "w", encoding="utf-8").write(t)
-    print(f"specimen -> {a.out} ({len(t):,} bytes, {len(data['glyphs'])} glyphs, {pairs:,} kern pairs)")
-
+    size = specimen.fill(
+        a.template,
+        a.out,
+        fonts={"__FONT_REGULAR__": os.path.join(a.fonts, "Rondel-Regular.woff2"),
+               "__FONT_RING__": os.path.join(a.fonts, "RondelRing-Regular.woff2"),
+               "__FONT_COIN__": os.path.join(a.fonts, "RondelCoin-Regular.woff2")},
+        values={"__GLYPH_DATA__": specimen.to_json(data),
+                "__VERSION__": B.VERSION,
+                "__REPO__": B.REPO_URL,
+                "__KERN__": f"{pairs:,}",
+                "__CHARS__": meta["glyphs"]},
+    )
+    print(f"specimen -> {a.out} ({size:,} bytes, {len(data['glyphs'])} glyphs, {pairs:,} kern pairs)")
 
 if __name__ == "__main__":
     main()
