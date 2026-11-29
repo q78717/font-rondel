@@ -41,6 +41,7 @@ from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.ttLib import TTFont
 from font_tools.metrics import apply as apply_vertical_metrics, ink_extents
 from font_tools.ufo import set_font_info
+from font_tools.accents import ccmp_fea as accent_ccmp_fea, glyph_name as accent_glyph_name, kern_groups as accent_kern_groups, latin_core_composites
 from font_tools.outline import flatten, path_bounds, production_name, signed_area, union
 from font_tools.kern import group_kerning, kern_pairs, profile as kern_profile
 
@@ -1794,8 +1795,6 @@ COMB = {0x0300: "gravecomb", 0x0301: "acutecomb", 0x0302: "circumflexcomb", 0x03
         0x0304: "macroncomb", 0x0306: "brevecomb", 0x0307: "dotaccentcomb", 0x0308: "dieresiscomb",
         0x030A: "ringcomb", 0x030B: "hungarumlautcomb", 0x030C: "caroncomb", 0x0326: "commaaccentcomb",
         0x0327: "cedillacomb", 0x0328: "ogonekcomb"}
-COMMA_BELOW_LETTERS = set("GKLNRgklnr")      # Latvian: U+0327 is drawn as a comma below
-CARONALT_LETTERS = set("dltL")               # ď ľ ť Ľ use the vertical caron
 
 COMPOSITES = {}     # name -> (codepoint, base, [(mark, anchor_name)])
 
@@ -1825,40 +1824,11 @@ def anchor(base, kind):
 
 
 def glyph_name_for(cp):
-    from fontTools.agl import UV2AGL
-    special = {0x0110: "Dcroat", 0x0111: "dcroat", 0x0122: "Gcommaaccent", 0x0123: "gcommaaccent",
-               0x0136: "Kcommaaccent", 0x0137: "kcommaaccent", 0x013B: "Lcommaaccent",
-               0x013C: "lcommaaccent", 0x0145: "Ncommaaccent", 0x0146: "ncommaaccent",
-               0x0156: "Rcommaaccent", 0x0157: "rcommaaccent", 0x0218: "Scommaaccent",
-               0x0219: "scommaaccent", 0x021A: "Tcommaaccent", 0x021B: "tcommaaccent",
-               0x0130: "Idotaccent", 0x1E80: "Wgrave", 0x1E81: "wgrave", 0x1E82: "Wacute",
-               0x1E83: "wacute", 0x1E84: "Wdieresis", 0x1E85: "wdieresis", 0x1EF2: "Ygrave",
-               0x1EF3: "ygrave", 0x0150: "Ohungarumlaut", 0x0151: "ohungarumlaut",
-               0x0170: "Uhungarumlaut", 0x0171: "uhungarumlaut"}
-    return special.get(cp) or UV2AGL.get(cp) or f"uni{cp:04X}"
+    return accent_glyph_name(cp)
 
 
 def _add_composites():
-    import unicodedata
-    for cp in LATIN_CORE_COMPOSITES:
-        dec = unicodedata.decomposition(chr(cp)).split()
-        base_ch, marks = chr(int(dec[0], 16)), [int(m, 16) for m in dec[1:]]
-        base = glyph_name_for(ord(base_ch))
-        out = []
-        for m in marks:
-            mname = COMB[m]
-            kind = MARKS[mname]["kind"]
-            if m == 0x0327 and base_ch in COMMA_BELOW_LETTERS:
-                if base_ch == "g":
-                    mname, kind = "commaturnedabovecomb", "top"
-                else:
-                    mname, kind = "commaaccentcomb", "bottom"
-            if m == 0x030C and base_ch in CARONALT_LETTERS:
-                mname, kind = "caroncomb.alt", "caronalt"
-            if kind == "top" and base_ch in "ij":
-                base = "dotlessi" if base_ch == "i" else "dotlessj"
-            out.append((mname, kind))
-        COMPOSITES[glyph_name_for(cp)] = (cp, base, out)
+    COMPOSITES.update(latin_core_composites(COMB, {n: m["kind"] for n, m in MARKS.items()}))
 
 
 def composite_fn(base, marks):
@@ -1870,25 +1840,8 @@ def composite_fn(base, marks):
     return fn
 
 
-LATIN_CORE_COMPOSITES = [
-    0x00C0, 0x00C1, 0x00C2, 0x00C3, 0x00C4, 0x00C5, 0x00C7, 0x00C8, 0x00C9, 0x00CA, 0x00CB, 0x00CC,
-    0x00CD, 0x00CE, 0x00CF, 0x00D1, 0x00D2, 0x00D3, 0x00D4, 0x00D5, 0x00D6, 0x00D9, 0x00DA, 0x00DB,
-    0x00DC, 0x00DD, 0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E4, 0x00E5, 0x00E7, 0x00E8, 0x00E9, 0x00EA,
-    0x00EB, 0x00EC, 0x00ED, 0x00EE, 0x00EF, 0x00F1, 0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F6, 0x00F9,
-    0x00FA, 0x00FB, 0x00FC, 0x00FD, 0x00FF, 0x0100, 0x0101, 0x0102, 0x0103, 0x0104, 0x0105, 0x0106,
-    0x0107, 0x010A, 0x010B, 0x010C, 0x010D, 0x010E, 0x010F, 0x0112, 0x0113, 0x0116, 0x0117, 0x0118,
-    0x0119, 0x011A, 0x011B, 0x011E, 0x011F, 0x0120, 0x0121, 0x0122, 0x0123, 0x012A, 0x012B, 0x012E,
-    0x012F, 0x0130, 0x0136, 0x0137, 0x0139, 0x013A, 0x013B, 0x013C, 0x013D, 0x013E, 0x0143, 0x0144,
-    0x0145, 0x0146, 0x0147, 0x0148, 0x0150, 0x0151, 0x0154, 0x0155, 0x0158, 0x0159, 0x015A, 0x015B,
-    0x015E, 0x015F, 0x0160, 0x0161, 0x0164, 0x0165, 0x016A, 0x016B, 0x016E, 0x016F, 0x0170, 0x0171,
-    0x0172, 0x0173, 0x0174, 0x0175, 0x0176, 0x0177, 0x0178, 0x0179, 0x017A, 0x017B, 0x017C, 0x017D,
-    0x017E, 0x0218, 0x0219, 0x021A, 0x021B, 0x1E80, 0x1E81, 0x1E82, 0x1E83, 0x1E84, 0x1E85, 0x1EF2,
-    0x1EF3,
-]
-
 _register_marks()
 _add_composites()
-COMPOSITES["iogonek.dotless"] = (None, "dotlessi", [("ogonekcomb", "ogonek")])   # į under accents
 for _n, (_cp, _b, _m) in COMPOSITES.items():
     GLYPHS[_n] = (_cp, composite_fn(_b, _m))
 
@@ -2157,18 +2110,7 @@ def mono_fea():
 
 
 def ccmp_fea():
-    """i and j (and i with ogonek) lose their dots under accents typed as combining marks,
-    including when a mark below comes between."""
-    tops = " ".join(n for n, m in MARKS.items() if m["uni"] and m["kind"] == "top")
-    bottoms = " ".join(n for n, m in MARKS.items() if m["uni"] and m["kind"] in ("bottom", "ogonek"))
-    return (f"@TOP_MARKS = [{tops}];\n"
-            f"@BOTTOM_MARKS = [{bottoms}];\n"
-            "lookup DOTLESS { sub i by dotlessi; sub j by dotlessj; sub iogonek by iogonek.dotless; } DOTLESS;\n"
-            "feature ccmp {\n"
-            "  sub [i j iogonek]' lookup DOTLESS @TOP_MARKS;\n"
-            "  sub [i j iogonek]' lookup DOTLESS @BOTTOM_MARKS @TOP_MARKS;\n"
-            "  sub [i j iogonek]' lookup DOTLESS @BOTTOM_MARKS @BOTTOM_MARKS @TOP_MARKS;\n"
-            "} ccmp;\n")
+    return accent_ccmp_fea(MARKS)
 
 
 PANOSE_PROP = [2, 11, 5, 3, 0, 0, 0, 0, 0, 0]   # Latin text, sans, book weight, modern proportions
@@ -2201,13 +2143,7 @@ def profile(path, dx, rows):
 
 
 def kern_groups(names):
-    """Accented letters kern with their base letter: group name -> members."""
-    groups = {}
-    for n in names:
-        base = COMPOSITES[n][1] if n in COMPOSITES else n
-        base = {"dotlessi": "i", "dotlessj": "j", "Dcroat": "Eth"}.get(base, base)
-        groups.setdefault(base, []).append(n)
-    return groups
+    return accent_kern_groups(names, COMPOSITES)
 
 
 def auto_kern(glyphs, names):

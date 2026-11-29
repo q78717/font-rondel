@@ -11,4 +11,4 @@ on:
 
 jobs:
   build:
-    uses: q78717/font-tools/.github/workflows/build.yml@v0.8.0
+    uses: q78717/font-tools/.github/workflows/build.yml@v0.9.0
