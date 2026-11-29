@@ -39,6 +39,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.ttLib import TTFont
+from font_tools.metrics import apply as apply_vertical_metrics, ink_extents
 
 # --------------------------------------------------------------------------------------
 # Design constants (unit space: centre-line radius of the bounding circle = 1)
@@ -2457,21 +2458,7 @@ def vertical_metrics(glyphs):
     ys = [path_bounds(g["path"]) for g in glyphs.values() if path_bounds(g["path"]) is not None]
     ymax = max(b[3] for b in ys)
     ymin = min(b[1] for b in ys)
-    asc = int(math.ceil((ymax + BASE) * S / 10.0) * 10)
-    desc = int(math.floor((ymin + BASE) * S / 10.0) * 10)
-    return asc, desc
-
-
-MIN_LINE = 1.2   # Google Fonts: hhea/typo ascender + |descender| + lineGap >= 1.2 em
-
-
-def line_metrics(asc, desc):
-    """hhea/typo ascender and descender: the ink extents, padded evenly above
-    and below (in steps of 10 units) to at least MIN_LINE em, with no line gap.
-    The win metrics stay at the ink extents, which is all clipping needs."""
-    short = max(0, math.ceil(MIN_LINE * UPM) - (asc - desc))
-    pad = int(math.ceil(short / 2 / 10.0) * 10)
-    return asc + pad, desc - pad
+    return ink_extents((ymin + BASE) * S, (ymax + BASE) * S)
 
 
 def write_ufo(style, path_out):
@@ -2500,14 +2487,10 @@ def write_ufo(style, path_out):
                                     "arcs and straight lines.")
     info.unitsPerEm = UPM
     asc, desc = vertical_metrics(glyphs)
-    info.ascender, info.descender = asc, desc
+    # win = ink extents; hhea/typo padded evenly to 1.2 em (Rondel Coin and Ring are shorter)
+    apply_vertical_metrics(info, asc, desc, UPM)
     info.xHeight = round(2 * XB * S)
     info.capHeight = round((D + BASE) * S)
-    line_asc, line_desc = line_metrics(asc, desc)
-    assert line_asc - line_desc >= MIN_LINE * UPM, (style, line_asc, line_desc)
-    info.openTypeHheaAscender, info.openTypeHheaDescender, info.openTypeHheaLineGap = line_asc, line_desc, 0
-    info.openTypeOS2TypoAscender, info.openTypeOS2TypoDescender, info.openTypeOS2TypoLineGap = line_asc, line_desc, 0
-    info.openTypeOS2WinAscent, info.openTypeOS2WinDescent = asc, -desc
     info.openTypeOS2Selection = [7, 8]            # USE_TYPO_METRICS, WWS (Regular only)
     info.openTypeOS2Type = []                     # installable
     info.openTypeOS2VendorID = "RNDL"
