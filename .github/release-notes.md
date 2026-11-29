@@ -12,9 +12,4 @@
 - FontBakery's Google Fonts profile passes with no failures
 
 **What's in the zip**
-- `ttf/`: Rondel, Rondel Ring and Rondel Coin for desktop apps
-- `webfonts/`: the same three styles as WOFF2 for websites
-- `Rondel-Specimen.html`: the specimen page, works offline
-- `OFL.txt`: SIL Open Font License 1.1
-
-Rondel is a display face. It reads best at 32 px and up, and monograms at 48 px and up.
+_Generated from the fonts when the release is published (`font-tools release-notes`)._
