@@ -27,17 +27,7 @@
   --step-2: 1.75rem;
   --measure: 62ch;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #0d1b2a; --panel: #13263a; --ink: #f5f3ee; --muted: rgba(245, 243, 238, 0.70);
-    --rule: rgba(245, 243, 238, 0.14); --denim: #8fb0e0; --red: #d72638; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #0d1b2a; --panel: #13263a; --ink: #f5f3ee; --muted: rgba(245, 243, 238, 0.70);
-  --rule: rgba(245, 243, 238, 0.14); --denim: #8fb0e0; --red: #d72638; color-scheme: dark;
-}
-
+__RV_DARK_PALETTE__
 * { box-sizing: border-box; }
 body {
   background: var(--paper);
@@ -231,29 +221,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: s
 }
 </style>
 <style id="rv-theme-toggle">
-.rv-toggle { position: fixed; top: 16px; right: 16px; z-index: 50; width: 40px; height: 40px;
-  display: inline-flex; align-items: center; justify-content: center; border: none;
-  border-radius: 6px; background: var(--paper); color: var(--denim); cursor: pointer; }
-.rv-toggle:hover { color: var(--red); }
-.rv-toggle:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-.rv-toggle svg { width: 20px; height: 20px; fill: currentColor; }
-.rv-toggle .sun { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rv-toggle .sun { display: block; }
-  :root:not([data-theme="light"]) .rv-toggle .moon { display: none; }
-}
-:root[data-theme="dark"] .rv-toggle .sun { display: block; }
-:root[data-theme="dark"] .rv-toggle .moon { display: none; }
-/* Inside the q78717.github.io site header's toggle drives the theme. */
-.rv-embedded .rv-toggle { display: none; }
+__RV_TOGGLE_CSS__
 </style>
-<script>
-(function () {
-  var r = document.documentElement;
-  if (window.self !== window.top) r.classList.add("rv-embedded");
-  else { try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") r.setAttribute("data-theme", t); } catch (e) {} }
-})();
-</script>
+<script>__RV_HEAD_SCRIPT__</script>
 
 <header>
   <div class="wrap">
@@ -650,31 +620,4 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: s
   });
 })();
 </script>
-<script>
-// Light/dark toggle; when embedded in the q78717.github.io site, follow the wrapper's toggle instead.
-(function () {
-  var r = document.documentElement;
-  function effective() {
-    return r.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  }
-  var b = document.createElement("button");
-  b.className = "rv-toggle"; b.type = "button"; b.setAttribute("aria-label", "Toggle light and dark mode");
-  b.innerHTML = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
-  b.addEventListener("click", function () {
-    var next = effective() === "dark" ? "light" : "dark";
-    r.setAttribute("data-theme", next);
-    try { localStorage.setItem("theme", next); } catch (e) {}
-  });
-  document.body.appendChild(b);
-  window.addEventListener("message", function (e) {
-    if (e.origin !== "https://q78717.github.io" || !e.data || e.data.type !== "rv-theme") return;
-    var t = e.data.theme;
-    if (t === "light" || t === "dark") r.setAttribute("data-theme", t);
-    else r.removeAttribute("data-theme");
-  });
-  // Ask the wrapper for its theme once listening, so frame load timing can't drop it.
-  if (r.classList.contains("rv-embedded")) {
-    try { window.parent.postMessage({ type: "rv-theme-ready" }, "https://q78717.github.io"); } catch (e) {}
-  }
-})();
-</script>
+<script>__RV_TOGGLE_SCRIPT__</script>
