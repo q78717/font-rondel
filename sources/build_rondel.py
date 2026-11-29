@@ -40,6 +40,7 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.ttLib import TTFont
 from font_tools.metrics import apply as apply_vertical_metrics, ink_extents
+from font_tools.kern import group_kerning, kern_pairs, profile as kern_profile
 
 # --------------------------------------------------------------------------------------
 # Design constants (unit space: centre-line radius of the bounding circle = 1)
@@ -2248,25 +2249,7 @@ def _flat_contours(path, dx):
 
 
 def profile(path, dx, rows):
-    import numpy as np
-    L = np.full(rows.shape, np.inf)
-    Rr = np.full(rows.shape, -np.inf)
-    for c in _flat_contours(path, dx):
-        pts = np.array(c + [c[0]], dtype=float)
-        for xa, ya, xb, yb in zip(pts[:-1, 0], pts[:-1, 1], pts[1:, 0], pts[1:, 1]):
-            lo, hi = min(ya, yb), max(ya, yb)
-            m = (rows >= lo) & (rows <= hi)
-            if not m.any():
-                continue
-            xs = xa if ya == yb else xa + (rows[m] - ya) * (xb - xa) / (yb - ya)
-            L[m] = np.minimum(L[m], xs)
-            Rr[m] = np.maximum(Rr[m], xs)
-    k = KERN_WINDOW // KERN_ROWS_STEP
-    Lw, Rw = L.copy(), Rr.copy()
-    for s_ in range(1, k + 1):
-        Lw[s_:] = np.minimum(Lw[s_:], L[:-s_]); Lw[:-s_] = np.minimum(Lw[:-s_], L[s_:])
-        Rw[s_:] = np.maximum(Rw[s_:], Rr[:-s_]); Rw[:-s_] = np.maximum(Rw[:-s_], Rr[s_:])
-    return Lw, Rw
+    return kern_profile(_flat_contours(path, dx), rows, KERN_WINDOW, KERN_ROWS_STEP)
 
 
 def kern_groups(names):
@@ -2294,25 +2277,8 @@ def auto_kern(glyphs, names):
             Ls.append(Lp)
             Rs.append(Rp)
         prof[gname] = (np.min(Ls, axis=0), np.max(Rs, axis=0), glyphs[groups[gname][0]]["adv"])
-    target = 2 * SB * S
-    kerning = {}
-    for ga, (_, Ra, adv) in prof.items():
-        for gb, (Lb, _, _) in prof.items():
-            m = np.isfinite(Ra) & np.isfinite(Lb)
-            if not m.any():
-                continue
-            dmin = float(np.min(adv - Ra[m] + Lb[m]))
-            kv = -int(round(min(KERN_MAX, KERN_FACTOR * (dmin - target)) / 2.0) * 2)
-            if abs(kv) >= KERN_MIN:
-                left = f"public.kern1.{ga}" if len(groups[ga]) > 1 else ga
-                right = f"public.kern2.{gb}" if len(groups[gb]) > 1 else gb
-                kerning[(left, right)] = kv
-    plist = {}
-    for gname, members in groups.items():
-        if len(members) > 1:
-            plist[f"public.kern1.{gname}"] = list(members)
-            plist[f"public.kern2.{gname}"] = list(members)
-    return plist, kerning
+    kerning = kern_pairs(prof, 2 * SB * S, KERN_FACTOR, KERN_MAX, KERN_MIN, loosen=True)
+    return group_kerning(kerning, groups)
 
 
 # --------------------------------------------------------------------------------------
