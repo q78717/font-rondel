@@ -1,14 +1,14 @@
 name: Release
 
 # Run it from the Actions tab (Release > Run workflow) and enter the version,
-# or push a tag such as v1.600. Either way it zips the committed fonts and
+# or push a tag such as v1.000. Either way it zips the committed fonts and
 # publishes a GitHub Release, via the shared workflow in q78717/font-tools.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. 1.600"
+        description: "Version to release, e.g. 1.000"
         required: true
   push:
     tags: ["v*"]
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   release:
-    uses: q78717/font-tools/.github/workflows/release.yml@v0.4.0
+    uses: q78717/font-tools/.github/workflows/release.yml@v0.5.0
     with:
       family: Rondel
       version: ${{ inputs.version || github.ref_name }}
