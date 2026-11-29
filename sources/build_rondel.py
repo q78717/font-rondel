@@ -40,6 +40,8 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.ttLib import TTFont
 from font_tools.metrics import apply as apply_vertical_metrics, ink_extents
+from font_tools.ufo import set_font_info
+from font_tools.outline import flatten, path_bounds, production_name, signed_area, union
 from font_tools.kern import group_kerning, kern_pairs, profile as kern_profile
 
 # --------------------------------------------------------------------------------------
@@ -132,10 +134,6 @@ def polygon_path(pts):
         p.lineTo(*q)
     p.close()
     return p
-
-
-def union(a, b):
-    return pathops.op(a, b, PathOp.UNION)
 
 
 def intersect(a, b):
@@ -552,13 +550,11 @@ def paren(g):
     g.arc(c_, r_, t, 360 - t, "c", "c")
 
 
-
 def brace(g):
     for h in (g, g.flipped(1, -1)):
         tip, mid, nib = (0.25, 0.9), (0.0, 0.46), (-0.3, 0.0)
         biarc(h, tip, (-1, 0), mid, (0, -1))
         biarc(h, mid, (0, -1), nib, (-1, 0))
-
 
 
 def bracket(g):
@@ -570,7 +566,6 @@ def bracket(g):
     at = ang(top)
     g.arc((0, 0), 1, at, 60)
     g.arc((0, 0), 1, -at, -60)
-
 
 
 def angle_lt(g):
@@ -858,7 +853,6 @@ def four(g):
     tarc(g, f1, (1, 0), (0.66, -0.25))
 
 
-
 @glyph("five", 0x35)
 def five(g):
     g.vlimit(FIG_H)
@@ -874,7 +868,6 @@ def five(g):
     g.arc(cb, rb, ab, -148)
     g.dot(pt, W / 2)
     g.dot(pb, W / 2)
-
 
 
 @glyph("six", 0x36)
@@ -1131,7 +1124,6 @@ def ampersand(g):
     tarc(g, pc(b1, rb, cb), arc_dir(b1, False), (0.64, 0.04))
 
 
-
 @glyph("quotesingle", 0x27)
 def quotesingle(g):
     tick(g, 0)
@@ -1147,7 +1139,6 @@ def asterisk(g):
     for k_ in range(6):
         arc3(g, c_, pc(90 + 60 * k_, rr, c_), 0.085)
     g.dot(c_, W * 0.62)
-
 
 
 @glyph("plus", 0x2B)
@@ -1210,7 +1201,6 @@ def question(g):
     g.dot(BASE_DOT)
 
 
-
 @glyph("at", 0x40)
 def at(g):
     rb = 0.36
@@ -1267,7 +1257,6 @@ def asciitilde(g):
     rr = 0.27
     g.arc((-rr, 0), rr, 208, 0)
     g.arc((rr, 0), rr, 180, 388)
-
 
 
 @glyph(".notdef")
@@ -2096,19 +2085,6 @@ def glyph_outline(name, k, mode):
     return difference(disc, body)
 
 
-def path_bounds(path):
-    bp = BoundsPen(None)
-    path.draw(bp)
-    return bp.bounds
-
-
-def signed_area(path):
-    from fontTools.pens.areaPen import AreaPen
-    ap = AreaPen()
-    path.draw(ap)
-    return ap.value
-
-
 # --------------------------------------------------------------------------------------
 # Monograms: type <RV> (1-3 letters between < and >) to get a medallion.
 # Each letter is drawn in its own circle; all circles in one monogram share a radius and
@@ -2217,35 +2193,7 @@ KERN_MIN = 18
 
 
 def _flat_contours(path, dx):
-    from fontTools.pens.basePen import BasePen
-
-    class FlatPen(BasePen):
-        def __init__(self):
-            super().__init__(None)
-            self.contours, self.cur = [], []
-
-        def _moveTo(self, p):
-            self.cur = [p]
-
-        def _lineTo(self, p):
-            self.cur.append(p)
-
-        def _qCurveToOne(self, p1, p2):
-            p0 = self.cur[-1]
-            for i in range(1, 9):
-                t = i / 8
-                a_, b_, c_ = (1 - t) ** 2, 2 * (1 - t) * t, t * t
-                self.cur.append((a_ * p0[0] + b_ * p1[0] + c_ * p2[0], a_ * p0[1] + b_ * p1[1] + c_ * p2[1]))
-
-        def _closePath(self):
-            self.contours.append(self.cur)
-            self.cur = []
-
-        _endPath = _closePath
-
-    pen = FlatPen()
-    path.draw(TransformPen(pen, (S, 0, 0, S, dx, BASE * S)))
-    return pen.contours
+    return flatten(path, (S, 0, 0, S, dx, BASE * S))
 
 
 def profile(path, dx, rows):
@@ -2435,20 +2383,7 @@ def write_ufo(style, path_out):
     glyphs = build_glyphs(style)
     ufo = ufoLib2.Font()
     info = ufo.info
-    info.familyName = cfg["family"]
-    info.styleName = "Regular"
-    info.styleMapFamilyName = cfg["family"]
-    info.styleMapStyleName = "regular"
-    major, minor = VERSION.split(".")
-    info.versionMajor, info.versionMinor = int(major), int(minor)
-    info.copyright = COPYRIGHT
-    info.openTypeNameDesigner = "RV"
-    info.openTypeNameManufacturer = "The Rondel Project Authors"
-    info.openTypeNameManufacturerURL = REPO_URL
-    info.openTypeNameLicense = ("This Font Software is licensed under the SIL Open Font License, "
-                                "Version 1.1. This license is available with a FAQ at: "
-                                "https://openfontlicense.org")
-    info.openTypeNameLicenseURL = "https://openfontlicense.org"
+    set_font_info(info, family=cfg["family"], version=VERSION, repo="font-rondel", vendor="RNDL", project="Rondel")
     info.openTypeNameDescription = ("Every glyph inscribed in one circle; built only from circle "
                                     "arcs and straight lines.")
     info.unitsPerEm = UPM
@@ -2457,18 +2392,11 @@ def write_ufo(style, path_out):
     apply_vertical_metrics(info, asc, desc, UPM)
     info.xHeight = round(2 * XB * S)
     info.capHeight = round((D + BASE) * S)
-    info.openTypeOS2Selection = [7, 8]            # USE_TYPO_METRICS, WWS (Regular only)
-    info.openTypeOS2Type = []                     # installable
-    info.openTypeOS2VendorID = "RNDL"
-    info.openTypeOS2WeightClass = 400
-    info.openTypeOS2WidthClass = 5
     info.openTypeOS2Panose = PANOSE_PROP if mode == "open" else PANOSE_MONO
     info.openTypeOS2StrikeoutSize = round(W * S)
     info.openTypeOS2StrikeoutPosition = round(XB * S)
-    info.postscriptUnderlinePosition = -120
     info.postscriptUnderlineThickness = round(W * S * 0.6)
     info.postscriptIsFixedPitch = mode != "open"
-    info.postscriptFontName = f"{cfg['family'].replace(' ', '')}-Regular"
 
     order = list(glyphs)
     categories = {}
@@ -2548,16 +2476,6 @@ def write_ufo(style, path_out):
 def unicodedata_category(cp):
     import unicodedata
     return unicodedata.category(chr(cp))
-
-
-def production_name(name, unicodes):
-    from fontTools.agl import UV2AGL
-    if not unicodes:
-        return name
-    cp = unicodes[0]
-    if cp in UV2AGL:
-        return UV2AGL[cp]
-    return f"uni{cp:04X}" if cp <= 0xFFFF else f"u{cp:05X}"
 
 
 if __name__ == "__main__":
