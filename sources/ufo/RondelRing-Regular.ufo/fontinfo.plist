@@ -13,9 +13,9 @@
     <key>familyName</key>
     <string>Rondel Ring</string>
     <key>openTypeHheaAscender</key>
-    <integer>670</integer>
+    <integer>830</integer>
     <key>openTypeHheaDescender</key>
-    <integer>-210</integer>
+    <integer>-370</integer>
     <key>openTypeHheaLineGap</key>
     <integer>0</integer>
     <key>openTypeNameDescription</key>
@@ -55,9 +55,9 @@
     <key>openTypeOS2Type</key>
     <array/>
     <key>openTypeOS2TypoAscender</key>
-    <integer>670</integer>
+    <integer>830</integer>
     <key>openTypeOS2TypoDescender</key>
-    <integer>-210</integer>
+    <integer>-370</integer>
     <key>openTypeOS2TypoLineGap</key>
     <integer>0</integer>
     <key>openTypeOS2VendorID</key>

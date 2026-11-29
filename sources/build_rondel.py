@@ -2462,6 +2462,18 @@ def vertical_metrics(glyphs):
     return asc, desc
 
 
+MIN_LINE = 1.2   # Google Fonts: hhea/typo ascender + |descender| + lineGap >= 1.2 em
+
+
+def line_metrics(asc, desc):
+    """hhea/typo ascender and descender: the ink extents, padded evenly above
+    and below (in steps of 10 units) to at least MIN_LINE em, with no line gap.
+    The win metrics stay at the ink extents, which is all clipping needs."""
+    short = max(0, math.ceil(MIN_LINE * UPM) - (asc - desc))
+    pad = int(math.ceil(short / 2 / 10.0) * 10)
+    return asc + pad, desc - pad
+
+
 def write_ufo(style, path_out):
     import ufoLib2
     from ufoLib2.objects import Anchor
@@ -2491,8 +2503,10 @@ def write_ufo(style, path_out):
     info.ascender, info.descender = asc, desc
     info.xHeight = round(2 * XB * S)
     info.capHeight = round((D + BASE) * S)
-    info.openTypeHheaAscender, info.openTypeHheaDescender, info.openTypeHheaLineGap = asc, desc, 0
-    info.openTypeOS2TypoAscender, info.openTypeOS2TypoDescender, info.openTypeOS2TypoLineGap = asc, desc, 0
+    line_asc, line_desc = line_metrics(asc, desc)
+    assert line_asc - line_desc >= MIN_LINE * UPM, (style, line_asc, line_desc)
+    info.openTypeHheaAscender, info.openTypeHheaDescender, info.openTypeHheaLineGap = line_asc, line_desc, 0
+    info.openTypeOS2TypoAscender, info.openTypeOS2TypoDescender, info.openTypeOS2TypoLineGap = line_asc, line_desc, 0
     info.openTypeOS2WinAscent, info.openTypeOS2WinDescent = asc, -desc
     info.openTypeOS2Selection = [7, 8]            # USE_TYPO_METRICS, WWS (Regular only)
     info.openTypeOS2Type = []                     # installable
