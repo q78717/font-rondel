@@ -3,5 +3,5 @@
 # of some shared libraries.
 fontbakery[googlefonts]==1.1.0
 freetype-py==2.3.0
-Pillow==12.3.0
+Pillow==13.0.0
 uharfbuzz==0.57.0

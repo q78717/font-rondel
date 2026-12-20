@@ -12,6 +12,6 @@ ttfautohint-py>=0.6.1
 uharfbuzz>=0.57.0
 # for `make images`
 freetype-py>=2.3.0
-Pillow>=12.3.0
+Pillow>=13.0.0
 # proofs, README images, specimen filling and QA checks (not needed to compile the fonts)
-font-tools @ git+https://github.com/q78717/font-tools@v0.11.0
+font-tools @ git+https://github.com/q78717/font-tools@v0.12.2
