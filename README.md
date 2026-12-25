@@ -6,6 +6,19 @@ Rondel is a display typeface in which every letter, figure and symbol is drawn i
 
 **[See the specimen](https://q78717.github.io/font-rondel/)** · **[Download the fonts](https://github.com/q78717/font-rondel/releases/latest)**
 
+## Goals
+- Rondel: a display typeface drawn inside one circle, free under the SIL Open Font License.
+- Built reproducibly from source with the shared font-tools pipeline.
+- Accepted into Google Fonts.
+
+## Features
+- Three styles: Rondel (open, proportional, kerned), Rondel Ring and Rondel Coin (monospaced).
+- Monograms.
+- Specimen site at q78717.github.io/font-rondel.
+
+## Status
+Ready for a Google Fonts submission: METADATA.pb done, `font-tools gf-check` passes (2026-12-19). Open items: `todos.md`, section "font-rondel".
+
 ## Styles
 
 | Style | What it is | Spacing |
